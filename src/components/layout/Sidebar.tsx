@@ -63,7 +63,7 @@ const Sidebar = ({ onNavigate }: SidebarProps) => {
           <Library className="w-6 h-6 text-sidebar-primary-foreground" />
         </div>
         <div>
-          <h1 className="font-display text-lg font-bold text-sidebar-foreground">LibraSync</h1>
+          <h1 className="font-display text-lg font-bold text-sidebar-foreground">GS KINTOBO</h1>
           <p className="text-xs text-sidebar-foreground/70">Library Management</p>
         </div>
       </div>

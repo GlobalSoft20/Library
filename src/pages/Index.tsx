@@ -34,7 +34,7 @@ const Index = () => {
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/20 backdrop-blur-sm border border-primary/30 mb-8">
             <Library className="w-4 h-4 text-primary-foreground" />
-            <span className="text-sm font-medium text-primary-foreground">LibraSync — Library Management System</span>
+            <span className="text-sm font-medium text-primary-foreground">GS KINTOBO Library Management System</span>
           </motion.div>
           <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }}
             className="font-display text-5xl md:text-7xl font-extrabold text-primary-foreground mb-6 leading-tight">

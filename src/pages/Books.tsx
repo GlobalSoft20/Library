@@ -81,8 +81,45 @@ const Books = () => {
   };
 
   const handleDelete = async (id: string) => {
-    await supabase.from('books').delete().eq('id', id);
-    fetchBooks();
+    try {
+      // First check if the book has any active borrowing records
+      const { data: borrowingRecords } = await supabase
+        .from('borrowing_records')
+        .select('id')
+        .eq('book_id', id)
+        .eq('status', 'active');
+
+      if (borrowingRecords && borrowingRecords.length > 0) {
+        toast({
+          title: 'Cannot Delete Book',
+          description: 'This book has active borrowing records and cannot be deleted.',
+          variant: 'destructive'
+        });
+        return;
+      }
+
+      const { error } = await supabase.from('books').delete().eq('id', id);
+
+      if (error) {
+        toast({
+          title: 'Error',
+          description: `Failed to delete book: ${error.message}`,
+          variant: 'destructive'
+        });
+      } else {
+        toast({
+          title: 'Success',
+          description: 'Book deleted successfully!'
+        });
+        fetchBooks();
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'An unexpected error occurred while deleting the book.',
+        variant: 'destructive'
+      });
+    }
   };
 
   const filtered = books.filter(b =>

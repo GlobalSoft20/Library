@@ -44,7 +44,7 @@ const Login = () => {
             <div className="w-12 h-12 rounded-xl bg-primary-foreground/20 backdrop-blur-sm flex items-center justify-center">
               <Library className="w-7 h-7 text-primary-foreground" />
             </div>
-            <h1 className="font-display text-2xl font-bold text-primary-foreground">LibraSync</h1>
+            <h1 className="font-display text-2xl font-bold text-primary-foreground">Gs KINTOBO</h1>
           </div>
 
           <h2 className="font-display text-4xl font-extrabold text-primary-foreground mb-4 leading-tight">
@@ -89,7 +89,7 @@ const Login = () => {
             </div>
             <div>
               <CardTitle className="font-display text-2xl">Welcome Back</CardTitle>
-              <p className="text-muted-foreground text-sm mt-1">Sign in to LibraSync</p>
+              <p className="text-muted-foreground text-sm mt-1">Sign in to Gs KINTOBO</p>
             </div>
           </CardHeader>
           <CardContent>
