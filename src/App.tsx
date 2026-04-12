@@ -11,8 +11,9 @@ import Dashboard from "./pages/Dashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import Books from "./pages/Books";
 import Students from "./pages/Students";
+import Teachers from "./pages/Teachers";
 import SchoolInfo from "./pages/SchoolInfo";
-import Borrow from "./pages/Borrow";
+import Borrow from "./pages/BorrowPage";
 import Return from "./pages/Return";
 import Reports from "./pages/Reports";
 import Staff from "./pages/Staff";
@@ -39,6 +40,7 @@ const App = () => (
               <Route path="/school-info" element={<SchoolInfo />} />
               <Route path="/books" element={<Books />} />
               <Route path="/students" element={<Students />} />
+              <Route path="/teachers" element={<Teachers />} />
               <Route path="/borrow" element={<Borrow />} />
               <Route path="/return" element={<Return />} />
               <Route path="/reports" element={<Reports />} />

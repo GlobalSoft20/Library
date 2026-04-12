@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { FileText, Search, Calendar as CalendarIcon, Users, User, ArrowRightLeft, RotateCcw, Download } from 'lucide-react';
+import { FileText, Search, Calendar as CalendarIcon, Users, User, ArrowRightLeft, RotateCcw, Download, GraduationCap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -16,7 +16,7 @@ interface Department { id: string; name: string; }
 interface Level { id: string; name: string; department_id: string; }
 interface ClassItem { id: string; name: string; level_id: string; }
 
-type SearchMode = 'date' | 'class' | 'student' | 'all';
+type SearchMode = 'date' | 'class' | 'student' | 'teacher' | 'all';
 type StatusFilter = 'all' | 'active' | 'returned';
 
 const Reports = () => {
@@ -31,6 +31,7 @@ const Reports = () => {
   const [selLevel, setSelLevel] = useState('');
   const [selClass, setSelClass] = useState('');
   const [studentSearch, setStudentSearch] = useState('');
+  const [teacherSearch, setTeacherSearch] = useState('');
   const [records, setRecords] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -119,6 +120,30 @@ const Reports = () => {
         if (statusFilter !== 'all') query = query.eq('status', statusFilter);
         const { data } = await query;
         setRecords(data || []);
+      } else if (mode === 'teacher') {
+        if (!teacherSearch.trim()) { 
+          toast({ title: 'Enter teacher name or ID', variant: 'destructive' }); 
+          setLoading(false); 
+          return; 
+        }
+        const { data: teachers } = await (supabase
+          .from('teachers')
+          .select('id, full_name, teacher_id') as any)
+          .or(`full_name.ilike.%${teacherSearch}%,teacher_id.ilike.%${teacherSearch}%`);
+        if (!teachers || teachers.length === 0) {
+          toast({ title: 'Not Found', description: 'No teacher found', variant: 'destructive' });
+          setLoading(false); 
+          return;
+        }
+        const ids = teachers.map((t: any) => t.id);
+        let query = (supabase
+          .from('borrowing_records')
+          .select('*, books(title, author), teachers(full_name, teacher_id)') as any)
+          .in('teacher_id', ids)
+          .order('borrow_date', { ascending: false });
+        if (statusFilter !== 'all') query = query.eq('status', statusFilter);
+        const { data } = await query;
+        setRecords(data || []);
       } else if (mode === 'all') {
         let query = (supabase
           .from('borrowing_records')
@@ -139,10 +164,11 @@ const Reports = () => {
   const totalReturned = records.filter(r => r.status === 'returned').length;
 
   const exportToCSV = () => {
-    const headers = ['Student Name', 'Student ID', 'Book Title', 'Author', 'Quantity', 'Borrow Date', 'Due Date', 'Status'];
+    const headers = ['Name', 'ID', 'Type', 'Book Title', 'Author', 'Quantity', 'Borrow Date', 'Due Date', 'Status'];
     const rows = records.map(r => [
-      r.students?.name || 'Unknown',
-      r.students?.student_id || '',
+      r.students?.name || r.teachers?.full_name || 'Unknown',
+      r.students?.student_id || r.teachers?.teacher_id || '',
+      r.students ? 'Student' : 'Teacher',
       r.books?.title || '',
       r.books?.author || '',
       r.quantity || 1,
@@ -184,6 +210,9 @@ const Reports = () => {
         </Button>
         <Button variant={mode === 'student' ? 'default' : 'outline'} size="sm" onClick={() => { setMode('student'); setRecords([]); }}>
           <User className="w-4 h-4 mr-1" /> By Student
+        </Button>
+        <Button variant={mode === 'teacher' ? 'default' : 'outline'} size="sm" onClick={() => { setMode('teacher'); setRecords([]); }}>
+          <GraduationCap className="w-4 h-4 mr-1" /> By Teacher
         </Button>
       </div>
 
@@ -251,6 +280,10 @@ const Reports = () => {
               <Input className="flex-1" placeholder="Search by student name or ID..." value={studentSearch}
                 onChange={e => setStudentSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()} />
             )}
+            {mode === 'teacher' && (
+              <Input className="flex-1" placeholder="Search by teacher name or ID..." value={teacherSearch}
+                onChange={e => setTeacherSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()} />
+            )}
             <Button onClick={handleSearch} disabled={loading} className="w-full sm:w-auto">
               <Search className="w-4 h-4 mr-2" /> {mode === 'all' ? 'Fetch All' : 'Search'}
             </Button>
@@ -297,8 +330,9 @@ const Reports = () => {
             <div className="block sm:hidden space-y-3 p-4">
               {records.map(r => (
                 <div key={r.id} className="p-3 rounded-lg border border-border space-y-1">
-                  <p className="font-medium text-foreground text-sm">{r.students?.name || 'Unknown'}</p>
-                  <p className="text-xs text-muted-foreground">ID: {r.students?.student_id}</p>
+                  <p className="font-medium text-foreground text-sm">{r.students?.name || r.teachers?.full_name || 'Unknown'}</p>
+                  <p className="text-xs text-muted-foreground">ID: {r.students?.student_id || r.teachers?.teacher_id}</p>
+                  <p className="text-xs text-muted-foreground">Type: {r.students ? 'Student' : 'Teacher'}</p>
                   <p className="text-xs text-muted-foreground">{r.books?.title} by {r.books?.author}</p>
                   <p className="text-xs text-muted-foreground">Qty: {r.quantity || 1}</p>
                   <div className="flex items-center justify-between mt-2">
@@ -314,8 +348,9 @@ const Reports = () => {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border">
-                    <th className="text-left p-3 text-sm font-medium text-muted-foreground">Student</th>
-                    <th className="text-left p-3 text-sm font-medium text-muted-foreground">Student ID</th>
+                    <th className="text-left p-3 text-sm font-medium text-muted-foreground">Name</th>
+                    <th className="text-left p-3 text-sm font-medium text-muted-foreground">ID</th>
+                    <th className="text-left p-3 text-sm font-medium text-muted-foreground">Type</th>
                     <th className="text-left p-3 text-sm font-medium text-muted-foreground">Book</th>
                     <th className="text-left p-3 text-sm font-medium text-muted-foreground">Author</th>
                     <th className="text-left p-3 text-sm font-medium text-muted-foreground">Qty</th>
@@ -327,8 +362,9 @@ const Reports = () => {
                 <tbody>
                   {records.map(r => (
                     <tr key={r.id} className="border-b border-border last:border-0 hover:bg-muted/50">
-                      <td className="p-3 text-sm font-medium text-foreground">{r.students?.name || 'Unknown'}</td>
-                      <td className="p-3 text-sm text-muted-foreground">{r.students?.student_id}</td>
+                      <td className="p-3 text-sm font-medium text-foreground">{r.students?.name || r.teachers?.full_name || 'Unknown'}</td>
+                      <td className="p-3 text-sm text-muted-foreground">{r.students?.student_id || r.teachers?.teacher_id}</td>
+                      <td className="p-3 text-sm text-muted-foreground">{r.students ? 'Student' : 'Teacher'}</td>
                       <td className="p-3 text-sm text-muted-foreground">{r.books?.title}</td>
                       <td className="p-3 text-sm text-muted-foreground">{r.books?.author}</td>
                       <td className="p-3 text-sm text-muted-foreground">{r.quantity || 1}</td>

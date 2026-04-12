@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import {
   LayoutDashboard, BookOpen, Users, ArrowRightLeft,
-  RotateCcw, FileText, LogOut, Library, School, UserPlus, Sun, Moon, BarChart3
+  RotateCcw, FileText, LogOut, Library, School, UserPlus, Sun, Moon, BarChart3, GraduationCap
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
@@ -13,6 +13,7 @@ const navItems = [
   { to: '/school-info', label: 'School Info', icon: School },
   { to: '/books', label: 'Books', icon: BookOpen },
   { to: '/students', label: 'Students', icon: Users },
+  { to: '/teachers', label: 'Teachers', icon: GraduationCap },
   { to: '/borrow', label: 'Borrow', icon: ArrowRightLeft },
   { to: '/return', label: 'Return', icon: RotateCcw },
   { to: '/reports', label: 'Reports', icon: FileText },

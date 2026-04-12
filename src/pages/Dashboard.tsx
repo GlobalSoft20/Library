@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { BookOpen, Users, ArrowRightLeft, AlertTriangle, Clock, Activity } from 'lucide-react';
+import { BookOpen, Users, ArrowRightLeft, AlertTriangle, Clock, Activity, GraduationCap } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
@@ -19,8 +19,8 @@ const Dashboard = () => {
         (supabase.from('borrowing_records').select('id', { count: 'exact' }) as any).eq('status', 'active'),
         (supabase.from('borrowing_records').select('id', { count: 'exact' }) as any).eq('status', 'returned'),
         (supabase.from('books').select('available_copies') as any),
-        (supabase.from('borrowing_records').select('*, books(title), students(name, student_id)') as any).eq('status', 'active').order('created_at', { ascending: false }).limit(10),
-        (supabase.from('borrowing_records').select('*, books(title), students(name, student_id)') as any).eq('status', 'returned').order('created_at', { ascending: false }).limit(10),
+        (supabase.from('borrowing_records').select('*, books(title), students(name, student_id), teachers(full_name, teacher_id)') as any).eq('status', 'active').order('created_at', { ascending: false }).limit(10),
+        (supabase.from('borrowing_records').select('*, books(title), students(name, student_id), teachers(full_name, teacher_id)') as any).eq('status', 'returned').order('created_at', { ascending: false }).limit(10),
         (supabase.from('activity_logs').select('*') as any).order('created_at', { ascending: false }).limit(20),
       ]);
       
@@ -41,6 +41,7 @@ const Dashboard = () => {
   const getActivityIcon = (actionType: string) => {
     if (actionType.includes('book')) return '📚';
     if (actionType.includes('student')) return '👤';
+    if (actionType.includes('teacher')) return '👨‍🏫';
     if (actionType.includes('borrow')) return '↗️';
     if (actionType.includes('return')) return '↖️';
     if (actionType.includes('staff')) return '👨‍💼';
@@ -57,6 +58,9 @@ const Dashboard = () => {
       'student_added': 'Student Added',
       'student_updated': 'Student Updated',
       'student_deleted': 'Student Deleted',
+      'teacher_added': 'Teacher Added',
+      'teacher_updated': 'Teacher Updated',
+      'teacher_deleted': 'Teacher Deleted',
       'staff_added': 'Staff Added',
       'staff_updated': 'Staff Updated',
       'staff_deleted': 'Staff Deleted',
@@ -69,6 +73,12 @@ const Dashboard = () => {
       'class_added': 'Class Added',
     };
     return labels[actionType] || actionType.replace(/_/g, ' ').toUpperCase();
+  };
+
+  const getBorrowerInfo = (record: any) => {
+    const name = record.students?.name || record.teachers?.full_name || 'Unknown';
+    const isTeacher = !!record.teacher_id;
+    return { name, isTeacher };
   };
 
   const statCards = [
@@ -106,18 +116,26 @@ const Dashboard = () => {
           <CardContent>
             {recentBorrowed.length > 0 ? (
               <div className="space-y-3 max-h-64 overflow-y-auto">
-                {recentBorrowed.map(r => (
-                  <div key={r.id} className="flex items-center justify-between p-2 rounded-lg border border-border">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium text-foreground text-sm truncate">{r.students?.name || 'Unknown'}</p>
-                      <p className="text-xs text-muted-foreground truncate">{r.books?.title}</p>
+                {recentBorrowed.map(r => {
+                  const { name, isTeacher } = getBorrowerInfo(r);
+                  return (
+                    <div key={r.id} className="flex items-center justify-between p-2 rounded-lg border border-border">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-foreground text-sm truncate">{name}</p>
+                          <Badge variant={isTeacher ? "secondary" : "outline"} className="text-xs shrink-0">
+                            {isTeacher ? "Teacher" : "Student"}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate">{r.books?.title}</p>
+                      </div>
+                      <div className="text-right shrink-0 ml-2">
+                        <Badge variant="destructive" className="text-xs">Borrowed</Badge>
+                        <p className="text-xs text-muted-foreground mt-1">{r.borrow_date?.split('T')[0]}</p>
+                      </div>
                     </div>
-                    <div className="text-right shrink-0 ml-2">
-                      <Badge variant="destructive" className="text-xs">Borrowed</Badge>
-                      <p className="text-xs text-muted-foreground mt-1">{r.borrow_date?.split('T')[0]}</p>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="flex items-center justify-center h-32 sm:h-48 text-muted-foreground">
@@ -136,18 +154,26 @@ const Dashboard = () => {
           <CardContent>
             {recentReturned.length > 0 ? (
               <div className="space-y-3 max-h-64 overflow-y-auto">
-                {recentReturned.map(r => (
-                  <div key={r.id} className="flex items-center justify-between p-2 rounded-lg border border-border">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium text-foreground text-sm truncate">{r.students?.name || 'Unknown'}</p>
-                      <p className="text-xs text-muted-foreground truncate">{r.books?.title}</p>
+                {recentReturned.map(r => {
+                  const { name, isTeacher } = getBorrowerInfo(r);
+                  return (
+                    <div key={r.id} className="flex items-center justify-between p-2 rounded-lg border border-border">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-foreground text-sm truncate">{name}</p>
+                          <Badge variant={isTeacher ? "secondary" : "outline"} className="text-xs shrink-0">
+                            {isTeacher ? "Teacher" : "Student"}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate">{r.books?.title}</p>
+                      </div>
+                      <div className="text-right shrink-0 ml-2">
+                        <Badge variant="secondary" className="text-xs">Returned</Badge>
+                        <p className="text-xs text-muted-foreground mt-1">{r.updated_at?.split('T')[0]}</p>
+                      </div>
                     </div>
-                    <div className="text-right shrink-0 ml-2">
-                      <Badge variant="secondary" className="text-xs">Returned</Badge>
-                      <p className="text-xs text-muted-foreground mt-1">{r.updated_at?.split('T')[0]}</p>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="flex items-center justify-center h-32 sm:h-48 text-muted-foreground">

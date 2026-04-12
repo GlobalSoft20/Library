@@ -8,6 +8,7 @@ DROP TABLE IF EXISTS fines CASCADE;
 DROP TABLE IF EXISTS return_records CASCADE;
 DROP TABLE IF EXISTS borrowing_records CASCADE;
 DROP TABLE IF EXISTS books CASCADE;
+DROP TABLE IF EXISTS teachers CASCADE;
 DROP TABLE IF EXISTS staff CASCADE;
 DROP TABLE IF EXISTS students CASCADE;
 DROP TABLE IF EXISTS classes CASCADE;
@@ -115,6 +116,26 @@ CREATE TABLE staff (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+-- 7b. Teachers table (dedicated table for classroom teachers)
+CREATE TABLE teachers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  teacher_id TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL,
+  email TEXT,
+  phone TEXT,
+  subject TEXT,
+  department_id UUID REFERENCES departments(id) ON DELETE SET NULL,
+  qualification TEXT,
+  date_of_joining DATE,
+  date_of_birth DATE,
+  gender TEXT CHECK (gender IN ('Male', 'Female', 'Other')),
+  address TEXT,
+  profile_picture TEXT,
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
 -- 8. Books table with availability tracking
 CREATE TABLE books (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -139,6 +160,7 @@ CREATE TABLE borrowing_records (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   book_id UUID NOT NULL REFERENCES books(id) ON DELETE RESTRICT,
   student_id UUID REFERENCES students(id) ON DELETE SET NULL,
+  teacher_id UUID REFERENCES teachers(id) ON DELETE SET NULL,
   staff_id UUID REFERENCES staff(id) ON DELETE SET NULL,
   borrowed_by UUID REFERENCES users(id) ON DELETE SET NULL,
   quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
@@ -157,9 +179,10 @@ CREATE TABLE return_records (
   borrowing_id UUID NOT NULL REFERENCES borrowing_records(id) ON DELETE CASCADE,
   book_id UUID NOT NULL REFERENCES books(id) ON DELETE RESTRICT,
   student_id UUID REFERENCES students(id) ON DELETE SET NULL,
+  teacher_id UUID REFERENCES teachers(id) ON DELETE SET NULL,
   staff_id UUID REFERENCES staff(id) ON DELETE SET NULL,
   return_date TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  returned_by UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  returned_by UUID REFERENCES users(id) ON DELETE SET NULL,
   book_condition TEXT CHECK (book_condition IN ('good', 'fair', 'damaged', 'lost')),
   fine_amount DECIMAL(10, 2) DEFAULT 0,
   fine_paid BOOLEAN DEFAULT false,
@@ -175,6 +198,7 @@ CREATE TABLE activity_logs (
     'book_added', 'book_updated', 'book_deleted',
     'borrow_created', 'return_created',
     'student_added', 'student_updated', 'student_deleted',
+    'teacher_added', 'teacher_updated', 'teacher_deleted',
     'staff_added', 'staff_updated', 'staff_deleted',
     'user_added', 'user_updated', 'user_deleted',
     'school_info_updated', 'department_added', 'level_added', 'class_added'
@@ -226,6 +250,7 @@ ALTER TABLE levels ENABLE ROW LEVEL SECURITY;
 ALTER TABLE classes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE students ENABLE ROW LEVEL SECURITY;
 ALTER TABLE staff ENABLE ROW LEVEL SECURITY;
+ALTER TABLE teachers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE books ENABLE ROW LEVEL SECURITY;
 ALTER TABLE borrowing_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE return_records ENABLE ROW LEVEL SECURITY;
@@ -300,6 +325,13 @@ CREATE POLICY "Authenticated users can view staff" ON staff
 CREATE POLICY "Authenticated users can manage staff" ON staff
   FOR ALL USING (auth.role() = 'authenticated');
 
+-- Teachers policies
+CREATE POLICY "Authenticated users can view teachers" ON teachers
+  FOR SELECT USING (auth.role() = 'authenticated');
+
+CREATE POLICY "Authenticated users can manage teachers" ON teachers
+  FOR ALL USING (auth.role() = 'authenticated');
+
 -- Books policies
 CREATE POLICY "Authenticated users can view books" ON books
   FOR SELECT USING (auth.role() = 'authenticated');
@@ -355,10 +387,14 @@ CREATE INDEX idx_students_admission ON students(admission_number);
 CREATE INDEX idx_students_is_active ON students(is_active);
 CREATE INDEX idx_staff_staff_id ON staff(staff_id);
 CREATE INDEX idx_staff_is_active ON staff(is_active);
+CREATE INDEX idx_teachers_teacher_id ON teachers(teacher_id);
+CREATE INDEX idx_teachers_department ON teachers(department_id);
+CREATE INDEX idx_teachers_is_active ON teachers(is_active);
 CREATE INDEX idx_books_category ON books(category);
 CREATE INDEX idx_books_isbn ON books(isbn);
 CREATE INDEX idx_books_is_active ON books(is_active);
 CREATE INDEX idx_borrowing_student ON borrowing_records(student_id);
+CREATE INDEX idx_borrowing_teacher ON borrowing_records(teacher_id);
 CREATE INDEX idx_borrowing_staff ON borrowing_records(staff_id);
 CREATE INDEX idx_borrowing_book ON borrowing_records(book_id);
 CREATE INDEX idx_borrowing_status ON borrowing_records(status);
@@ -368,3 +404,30 @@ CREATE INDEX idx_activity_user ON activity_logs(user_id);
 CREATE INDEX idx_activity_type ON activity_logs(action_type);
 CREATE INDEX idx_activity_table ON activity_logs(table_name);
 CREATE INDEX idx_activity_date ON activity_logs(created_at DESC);
+
+-- Create a public view for teachers (cacheable)
+CREATE OR REPLACE VIEW public.teachers_view AS
+SELECT 
+  id,
+  teacher_id,
+  full_name,
+  email,
+  phone,
+  subject,
+  department_id,
+  qualification,
+  date_of_joining,
+  date_of_birth,
+  gender,
+  address,
+  profile_picture,
+  is_active,
+  created_at,
+  updated_at
+FROM public.teachers
+WHERE is_active = true
+ORDER BY full_name;
+
+-- Grant permissions on the view
+GRANT SELECT ON public.teachers_view TO authenticated;
+GRANT SELECT ON public.teachers_view TO anon;
